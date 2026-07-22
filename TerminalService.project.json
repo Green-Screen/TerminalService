@@ -1,0 +1,30 @@
+{
+  "name": "TerminalService",
+  "emitLegacyScripts": false,
+  
+  
+  "tree": {
+    "$ignoreUnknownInstances": true,
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+
+      "TerminalService": {
+        "$className": "Folder",
+
+        "TerminalDirector": {
+          "$path": "src"
+        },
+
+        "tests": {
+          "$path": "tests"
+        },
+
+        "Dependencies": {
+          "$path": "Packages"
+        }
+
+      }
+    }
+  }
+}
