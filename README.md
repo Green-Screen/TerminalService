@@ -35,5 +35,6 @@ TerminalService is a remote event wrapper built for security, it works as a drop
 
 -   Rewritten for optimization.
 -   Redid passive logic for anti lag exploit protections
+-   Added to [wally Global](https://wally.run/package/green-screen/terminalservice?version=2.0.4)
 
 **_This module is still in testing and is not yet ready for production usage_**
