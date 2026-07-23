@@ -8,10 +8,10 @@
 
 -- 							[[ Dependencies ]]
 
-local Logger = require("../../../Dependencies/Logger")
 local AnalyticsService = game:GetService("AnalyticsService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
+local Logger = require("../../../Logger")
 local Settings = require("../../Settings")
 local Types = require("../../Types")
 

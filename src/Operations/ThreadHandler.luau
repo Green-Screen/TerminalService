@@ -6,7 +6,7 @@
 --!strict
 --!nolint ImplicitReturn
 
-local Logger = require("../../Dependencies/Logger")
+local Logger = require("../../Logger")
 local ThreadCache: { thread } = {}
 
 -- Runs the yielded function then resets it

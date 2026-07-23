@@ -1,6 +1,6 @@
 [package]
 name = "green-screen/terminalservice"
-version = "2.0.0"
+version = "2.0.4"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
 description = "A security networking solution built to protect basic exploit tactics"
@@ -10,7 +10,7 @@ include = ["src", "src/**", "wally.toml", "wally.lock", "default.project.json", 
 
 repository = "https://github.com/Green-Screen/TerminalService"
 
-locked = true
+lock = true
 
 [dependencies]
 Logger = "green-screen/logger@0.2.0"

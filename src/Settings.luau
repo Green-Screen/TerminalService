@@ -2,21 +2,20 @@
 -- @Patriots8800
 -- Documentation https://example.com
 
-
-local Logger = require("../Dependencies/Logger")
+local Logger = require("../Logger")
 local Settings = {}
 
 -- Path for Stations Table
 Settings.StationsDirectory = game:GetService("ReplicatedStorage").TerminalService.tests.Stations :: ModuleScript
 
 -- A property of workspace, the default is Deferred. TO INCREASE SECURITY of the protections TerminalService provides. It is recommended to switch Workspace.SignalBehavior to `Immediate` instead of `Deferred` then switch the enum to reflect the current option selected.
-Settings.SignalBehavior = "Immediate" :: "Deferred" | "Immediate"
+Settings.SignalBehavior = "Deferred" :: "Deferred" | "Immediate"
 
 -- Timeout used in yielding functions
 Settings.TimeOut = 5 :: number
 
 -- Should Anaylitics service be used as a logger this will allow you to see all kick errors and their meanings with extra information all in one location
-Settings.UseLogger = true :: boolean
+Settings.UseLogger = false :: boolean
 
 -- Should the player be kicked if they hit the rate limit
 Settings.KickOnRateLimit = false :: boolean

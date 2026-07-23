@@ -1,5 +1,7 @@
 {
   "name": "TerminalService-PackageLink",
+  "emitLegacyScripts": false,
+
   "tree": {
     "$path": "src"
   }

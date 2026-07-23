@@ -11,6 +11,7 @@
 
       "TerminalService": {
         "$className": "Folder",
+        "$path": "Packages",
 
         "TerminalDirector": {
           "$path": "src"
@@ -18,10 +19,6 @@
 
         "tests": {
           "$path": "tests"
-        },
-
-        "Dependencies": {
-          "$path": "Packages"
         }
 
       }

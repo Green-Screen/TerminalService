@@ -6,7 +6,7 @@
 
 ----------------------------------------------------------------------------------------------
 
-local SecureClasses = require("../Dependencies/SecureClasses")
+local SecureClasses = require("../SecureClasses")
 local RunContext = game:GetService("RunService"):IsServer()
 
 export type Receiver = "Client" | "Server" | "Omni"

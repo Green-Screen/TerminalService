@@ -6,8 +6,8 @@
 local IsServer = game:GetService("RunService"):IsServer()
 local HttpService = game:GetService("HttpService")
 local Types = require("@self/Types")
-local SecureClasses = require("./Dependencies/SecureClasses")
-local Logger = require("./Dependencies/Logger")
+local Logger = require("./Logger")
+local SecureClasses = require("./SecureClasses")
 
 local TypeCheck = Logger.TypeCheck
 
