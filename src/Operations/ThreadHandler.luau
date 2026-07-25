@@ -2,7 +2,6 @@
 -- @Patriots8800
 -- Documentation https://example.com
 
-
 --!strict
 --!nolint ImplicitReturn
 
@@ -37,7 +36,7 @@ local function GetPrimedThread(): thread
 	end
 
 	if coroutine.status(Thread) ~= "suspended" then
-		Logger.Display("Emphasize", {}, "Junk thread found removing from cache", "TerminalService")
+		Logger.Display("Emphasize", ThreadCache, "Junk thread found in thread pool (Non fatal)")
 		return GetPrimedThread()
 	end
 
@@ -46,41 +45,40 @@ end
 
 -- Adds a timeout to callback functions
 local function TimeoutFunction<T..., V...>(Time: number, FN: (T...) -> V..., ...: T...): (boolean, V...)
-	local Returned, Return, RunThread
-	local Start = os.clock()
-
+	local MainThread, RunThread, CancelThread, Data = coroutine.running(), GetPrimedThread(), GetPrimedThread(), nil
 	Time = math.clamp(Time, 1, 20)
-	RunThread = task.spawn(GetPrimedThread(), function(...)
-		Return = { FN(...) }
-		Returned = true
-	end,  ...)
-	repeat
-		task.wait()
-	until Returned or os.clock() - Start > Time
 
-	if not Returned then
-		task.cancel(RunThread)
-	end
+	task.defer(RunThread, function(...)
+		task.delay(Time, CancelThread, function()
+			if coroutine.status(MainThread) == "suspended" then
+				task.spawn(MainThread, true)
+			end
+		end)
 
-	return not Returned, table.unpack((Return or {}) :: { any })
+		Data = { FN(...) }
+
+		if coroutine.status(CancelThread) ~= "normal" then
+			task.cancel(CancelThread)
+		end
+		if coroutine.status(MainThread) == "suspended" then
+			task.spawn(MainThread, false, table.unpack(Data))
+		end
+	end, ...)
+
+	return coroutine.yield()
 end
 
 -- Runs the function pased on a cached thread
-local function RunCachedThread<T..., V...>(FN: (T...) -> V..., Timeout: number?, ...: T...): (boolean?,V...)
+local function RunCachedThread<T..., V...>(FN: (T...) -> V..., Timeout: number?, ...: T...): (boolean?, V...)
 	if Timeout then
-        return TimeoutFunction(Timeout, FN, ...)
-    else
-        task.spawn(GetPrimedThread(), FN, ...)
+		return TimeoutFunction(Timeout, FN, ...)
+	else
+		task.spawn(GetPrimedThread(), FN, ...)
 	end
-    return nil :: any
+	return nil :: any
 end
 
 return {
 	RunCachedThread = RunCachedThread,
 	GetCachedThread = GetPrimedThread,
-	PrintCache = function()
-		for _, v in ThreadCache do
-			print(v, coroutine.status(v))
-		end
-	end
 }

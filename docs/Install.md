@@ -3,13 +3,13 @@ sidebar_position: 2
 ---
 
 # Installation
-# Current version: 2.4.1
+# Current version: 2.2.0
 
 ## Method #1 - Roblox
-Download straight from the [roblox marketplace](https://create.roblox.com/store/asset/113941008234686/Ecosystem) this will only contain the module itself.
+Download straight from the [roblox marketplace](https://create.roblox.com/store/asset/79344242529356/TerminalService) this will only contain the module itself.
 
 ## Method #2 - Github
-Download straight from the releases subdirectory of this [repository](https://github.com/Green-Screen/Ecosystem/releases)
+Download straight from the releases subdirectory of this [repository](https://github.com/Green-Screen/TerminalService/releases)
 
 ### Download options
 
@@ -23,11 +23,10 @@ Clone this repository straight into your project with Git
 ### Git steps:
 
 ```bash
-git clone https://github.com/Green-Screen/Ecosystem.git
+git clone https://github.com/Green-Screen/TerminalService.git
 ```
 
 ## Dependencies:
--   [EasyType](https://github.com/Green-Screen/EasyType)
--   [TramService](https://github.com/Green-Screen/TramService)
 -   [SecureClasses](https://github.com/Green-Screen/SecureClasses)
 -   SmartTable (_No repo_)
+-   Logger (_No repo_)

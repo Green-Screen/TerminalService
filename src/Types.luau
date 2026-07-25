@@ -9,6 +9,53 @@
 local SecureClasses = require("../SecureClasses")
 local RunContext = game:GetService("RunService"):IsServer()
 
+--[=[
+	@class Types
+	All the types that are accessible to the user.
+]=]
+
+--[=[
+	@within Types
+	@type Receiver "Client" | "Server" | "Omni"
+	The direction of which data is being sent **ie:**
+	| Client | Direction | Server | Receiver |
+	|:---------|:---:|-----------:|:-------:|
+	| Client | **->**  | Server | **Server** |
+	| Client | **<-**  | Server | **Client** |
+	| Client | **<->** | Server | **Omni** |
+]=]
+
+--[=[
+	@within Types
+	@type EventType "Reliable" | "UnReliable" | "Function"
+	The type of remote object that the station should use.
+]=]
+
+--[=[
+	@within Types
+	@type Context "Server" | "Client"
+	The current **Run Context** of the script environment
+	:::tip 
+	The `Context` type has no effect on `runtime` out comes it is used for dynamic type assigning
+	:::
+]=]
+
+--[=[
+	@within Types
+	@type CallbackFunction <P...>(P...) -> (string, ...any)
+	:::info Return
+	A callback function **MUST** return its event `Token` if the callback is being ran on the client.
+	:::
+]=]
+
+--[=[
+	@within Types
+	@type UsableNetworkObjects RemoteEvent | UnreliableRemoteEvent
+	:::info Remote Functions
+	`RemoteFunctions` are not used in this module. The function behavior is done with a `ReliableRemoteEvent` object instead.
+	:::
+]=]
+
 export type Receiver = "Client" | "Server" | "Omni"
 export type EventType = "Reliable" | "UnReliable" | "Function"
 export type Context = "Server" | "Client"

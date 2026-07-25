@@ -24,6 +24,48 @@ local GenerateUID = SmartTable.Helper.GenerateUUID
 
 ----------------------------------------------------------------------------------------------
 
+--[=[
+	@class ClientEvent
+	A client event
+]=]
+
+--[=[
+	@within ClientEvent
+	@type ClientEvent<P...> SecuredClass <ClientEvent<P...>>
+	The `ClientEvent` object is a remote object that is returned when `Station:Register("Client")` is called and the script's **RUNCONTEXT IS CLIENT**
+
+	:::info Token
+	If it is the **FIRST** time a `Station` has called `Station:Register("Client")` and the stations direction is either `Omni` or `Server` `:Register("Client")` will return a tuple with the second argument being the **transaction token that MUST be the first** argumnet in a `DispatchToHub()` invoke.
+	:::
+
+	:::tip Inherits
+	The `ClientEvent` object inherits all properties from the `Station` object such as `Direction, Type, RateLimit, and EventID`
+	:::
+]=]
+
+--[=[
+	@within ClientEvent
+	@prop _EventInstance Types.UsableNetworkObjects
+	@private
+	A non-indexable property that holds the `UsableNetworkObject` that is binded to the `EventID`
+]=]
+
+--[=[
+	@within ClientEvent
+	@prop BindID string
+	An ID that is generated that allows individual events the abillity to assign different functions that will run under the same event invoke. 
+
+	:::warning Callbacks
+	If a `ClientEvent` is created from a `Station` with its `Type` property as `Function` **ALL EVENTS** created by `Register()` will have a `BindID` of `Callback`.
+	:::
+]=]
+
+--[=[
+	@within ClientEvent
+	@prop Opertable boolean?
+	@tag Inherited
+	A boolean to check if the object has been destroyed or not.
+]=]
 -- 							[[ Types ]]
 
 type InternalClientEvent<P...> = {
@@ -32,7 +74,6 @@ type InternalClientEvent<P...> = {
 	RateLimit: number,
 
 	_EventInstance: Types.UsableNetworkObjects,
-	_Token: string?,
 
 	BindID: string,
 	EventID: string,
@@ -179,6 +220,7 @@ local function Send(Event: Types.NetworkObjects, ClientEvent: InternalClientEven
 		return coroutine.yield()
 	else
 		ScheduleEvent(Event);
+		print(...);
 		(Event :: RemoteEvent):FireServer("Send", ...)
 		ResolveEvent(Event)
 	end
@@ -216,22 +258,69 @@ local ClientMetaData = {}
 ClientMetaData.ClassName = "ClientEvent"
 ClientMetaData.__typeKey = Key
 
+--[=[
+	@within ClientEvent
+	@method Connect
+
+	@param Fn (P...)->(string, ...any)
+
+	Inserts or Overwrites the function that is attached to the same `EventID` and `BindID` that will be ran when the event is Invoked
+	
+	:::info To Connect
+	A function **CANNOT** be binded if the `ClientEvent.Direction == "Server"` and will **error** if true.
+	:::
+
+	:::warning Callbacks
+	If the `ClientEvent.Type == "Function"` then the **FIRST** return value **MUST** be the `SecurityToken` Other wise the player will be kicked with a `ReasonCode` of **801**
+	:::
+]=]
 function ClientMetaData:Connect(Fn: (...any) -> ...any)
 	TypeCheck(Fn, 1, false, 4, false, "function")
 	LAssert(self.Direction ~= "Server", "Cannot bind function to event that is directed to the Server", 3, SERVICE_NAME)
 	BindedFunctions[self.EventID :: string][self.BindID] = Fn
 end
 
+--[=[
+	@within ClientEvent
+
+	Removes the function that is attached to the same `EventID` and `BindID`.
+
+	:::info To Disconnect
+	A function **CANNOT** be disconnect if the `ClientEvent.Direction == "Server"` and will **error** if true.
+	:::
+]=]
 function ClientMetaData:Disconnect()
 	LAssert(self.Direction ~= "Server", "Cannot unbind function to event that is directed to a client", 3, SERVICE_NAME)
 	BindedFunctions[self.EventID :: string][self.BindID] = nil
 end
 
+--[=[
+	@within ClientEvent
+
+	Removes **ALL** the functions that are attached to the same `EventID` **regardless** of their `BindID's`.
+
+	:::info To DisconnectALL
+	A function **CANNOT** be disconnect if the `ClientEvent.Direction == "Server"` and will **error** if true.
+	:::
+]=]
 function ClientMetaData:DisconnectAll()
 	LAssert(self.Direction ~= "Server", "Cannot unbind function to event that is directed to a client", 3, SERVICE_NAME)
 	table.clear(BindedFunctions[self.EventID :: string])
 end
 
+--[=[
+	@within ClientEvent
+	@yields
+
+	Yields the current thread **until** the event is invoked and will return the paramaters sent in the invoke
+
+	:::info To Yield
+	**CANNOT** yield a event if the `ClientEvent.Direction == "Server"` and will **error** if true.
+	:::
+	:::danger Cannot Yield Callbacks
+	Do **NOT** call this function if the `ClientEvent.Type == "Function`
+	:::
+]=]
 function ClientMetaData:Wait(): ...any
 	self = self :: InternalClientEvent<>
 	LAssert(self.Direction ~= "Server", "Function will yield indefinitely", 3, SERVICE_NAME)
@@ -248,6 +337,30 @@ function ClientMetaData:Wait(): ...any
 	return coroutine.yield()
 end
 
+--[=[
+	@within ClientEvent
+	@yields
+
+	@method DispatchToHub
+	@param SecurityToken string
+	@param Data P...
+
+	@return boolean, ...any
+
+	Sends the SecurityToken and data to the server to be validated and ran
+
+	:::info To Dispatch
+	**CANNOT** Dispatch a event if the `ClientEvent.Direction == "Client"` and will **error** if true.
+	:::
+
+	:::info Yielding
+	`DispatchToHub` will only yield if the `ClientEvent.Type == "Function"` and will yield until either the server responds **OR** the time elapsed is > `settings.Timeout`
+	:::
+
+	:::tip Invoke Returns
+	If `DispatchToHub` is called and `ClientEvent.Type == "Function"` then the first Return will be a `boolean` indicating if the callback exhausted the `settings.Timeout` limit followed by the data returned. **See:**
+	:::
+]=]
 function ClientMetaData:DispatchToHub(Token: string?, ...)
 	TypeCheck(Token, 1, true, 4, false, "string")
 	LAssert(self.Direction ~= "Client", "Cannot fire event that is directed to the Client", 3, SERVICE_NAME)
@@ -260,6 +373,18 @@ function ClientMetaData:DispatchToHub(Token: string?, ...)
 		...
 	)
 end
+
+--[=[
+	@within ClientEvent
+	@tag Inherited
+
+	@method Destroy
+	@param Nuke boolean?
+
+	@unreleased
+
+	Destroys the ClientEvent object and any functions or threads binded to it.
+]=]
 
 ----------------------------------------------------------------------------------------------
 --					 		[[ Public service (constructor) ]]
@@ -331,7 +456,7 @@ function ClientTerminal:SetHost()
 
 		if Station.Direction == "Omni" or Station.Direction == "Client" or Station.Type == "Function" then
 			Event.OnClientEvent:Connect(function(...)
-				Receiver(Event, Station, ...)
+				RunOnProtectedThread(Receiver, nil, Event, Station, ...)
 			end)
 
 			BindedFunctions[Station.EventID] = {}
@@ -368,70 +493,3 @@ return ClientTerminal
 
 -- Tags: https://eryn.io/moonwave/docs/TagList/
 
---[=[ 
-    @class TEMPLATECLASS
-    A class template
-]=]
-
---[=[
-    @within TEMPLATECLASS
-    @type TEMPLATETYPE Test
-
-    Template type
-]=]
-
---[=[
-    @within TEMPLATECLASS
-    @interface TEMPLATEINTERFACE
-
-    .T1 TEMPLATETYPE
-    .T2 TEMPLATETYPE
-    .T3 TEMPLATETYPE
-
-    Template type
-]=]
-
---[=[
-    @within TEMPLATECLASS
-    @function TEMPLATEFUNCTION
-
-    @param T1 TEMPLATETYPE
-    @return TEMPLATEINTERFACE
-
-    Template type
-
-]=]
-
---[=[
-    @within TEMPLATECLASS
-    @method TEMPLATEMETHOD
-
-    @param T1 TEMPLATETYPE
-    @return TEMPLATEINTERFACE
-
-    Template type
-
-    :::tip
-        Tip Container
-    :::
-    :::info
-        info Container
-    :::
-    :::caution
-        caution Container
-    :::
-    :::danger
-        danger Container
-    :::
-
-    | Head1 | Head2 | Head3 |
-    |-------|-------|-------|
-    | Prop1 | Prop2 | Prop3 |
-]=]
-
---[=[
-    @within TEMPLATECLASS
-    
-    @prop TEMPLATEPROPERTY1 boolean
-
-]=]

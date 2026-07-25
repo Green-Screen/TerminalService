@@ -5,7 +5,7 @@ changelog = true
 gitSourceBranch = "main" 
 
 [docusaurus]
-tagline = "A luau FSM built for speed, mass control, and performance while maintaining maximum security"
+tagline = "A luau Networking solution prized on security and passive network protections ENTIRLY in an event based manner"
 
 [[navbar.items]]
 className = "discord-logo-link"
@@ -23,3 +23,14 @@ enabled = true
 includeReadme = false
 
 
+[[home.features]]
+description = "Terminal Service is AUTONOMOUS, this allows you the developer to only worry about implementations and work on features instead of worrying about if an exploiter can easily use a loophole. It is ENTIRLY event based, it runs on a thread pool allowing threads to be reused to maximize speed and efficiency."
+title = "Drag And Drop Speed And Efficiency"
+
+[[home.features]]
+description = "Terminal Service is built with security as it's top priority. Terminal Service has atleast 5 passive anti exploit protections that are always active and run autonomously. While it has up to 10 if set up correctly with 1 active protection running at all times in the form of a security token that must be at the head of every packet of data sent to the server."
+title = "Security"
+
+[[home.features]]
+description = "Terminal Service has many built in punishment tools, they range from simple console outputs to Security Comprimises being sent directly to your game page on the creator hub. Terminal Service uses Anlytics service and its security token to generate logs where if they ever trigger they are most likley exploit caused."
+title = "Logging And Exploiter Report"

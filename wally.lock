@@ -24,5 +24,5 @@ dependencies = []
 
 [[package]]
 name = "green-screen/terminalservice"
-version = "2.0.0"
-dependencies = [["EasyType", "green-screen/easytype@2.0.7"], ["Logger", "green-screen/logger@0.2.0"], ["SecureClasses", "green-screen/secureclasses@2.3.0"], ["SmartTable", "green-screen/smarttable@0.1.2"]]
+version = "2.2.0"
+dependencies = [["Logger", "green-screen/logger@0.2.0"], ["SecureClasses", "green-screen/secureclasses@2.3.0"], ["SmartTable", "green-screen/smarttable@0.1.2"]]
