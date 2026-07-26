@@ -1,4 +1,4 @@
--- TerminalService V 2.0.0
+-- TerminalService V 2.2.1
 -- @Patriots8800
 -- Documentation https://example.com
 
@@ -60,14 +60,13 @@ function Terminal.CreateStation(
 
 		Register = function(self: Types.Station<>, RunContext: "Server" | "Client")
 			if IsServer then
-				repeat
-					task.wait()
-				until script:GetAttribute("ServerInitialized")
+				local _ServerLoaded = script:GetAttribute("ServerInitialized") or script:GetAttributeChangedSignal("ServerInitialized"):Wait()
+
 				return require("@self/Operations/ServerTerminal").New(self)
 			else
-				repeat
-					task.wait()
-				until script:GetAttribute("ServerInitialized") and script:GetAttribute("ClientInitialized")
+				local _ServerLoaded = script:GetAttribute("ServerInitialized") or script:GetAttributeChangedSignal("ServerInitialized"):Wait()
+				local _ClientLoaded = script:GetAttribute("ClientInitialized") or script:GetAttributeChangedSignal("ClientInitialized"):Wait()
+
 				return require("@self/Operations/ClientTerminal").New(self)
 			end
 		end,

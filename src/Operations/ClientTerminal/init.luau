@@ -1,4 +1,4 @@
--- TerminalService V 2.0.0
+-- TerminalService V 2.2.1
 -- @Patriots8800
 -- Documentation https://example.com
 
@@ -368,7 +368,7 @@ function ClientMetaData:DispatchToHub(Token: string?, ...)
 		Send,
 		Settings.TimeOut,
 		((self :: any)[Key] :: InternalClientEvent<>)._EventInstance,
-		self,
+		self :: InternalClientEvent<>,
 		Token,
 		...
 	)
@@ -436,6 +436,8 @@ end
 function ClientTerminal:SetHost()
 	LAssert(not Hosted, "TerminalService is hosted internally DO NOT CALL THIS FUNCTION", 3, SERVICE_NAME)
 	Hosted = true
+
+	local _ServerLoaded = script.Parent.Parent:GetAttribute("ServerInitialized") or script.Parent.Parent:GetAttributeChangedSignal("ServerInitialized"):Wait()
 
 	TSetHandler()
 

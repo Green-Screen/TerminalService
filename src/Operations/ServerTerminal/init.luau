@@ -1,4 +1,4 @@
--- TerminalService V 2.0.0
+-- TerminalService V 2.2.1
 -- @Patriots8800
 -- Documentation https://example.com
 
@@ -9,7 +9,7 @@
 -- 							[[ Dependencies ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local Secure = require("@self/Secure")
+local Secure = require("./ServerTerminal/Secure")
 local Logger = require("../../Logger")
 local SecureClasses = require("../../SecureClasses")
 local SmartTable = require("../../SmartTable")
@@ -24,42 +24,6 @@ local TypeCheck = Logger.TypeCheck
 local GenerateUID = SmartTable.Helper.GenerateUUID
 
 ----------------------------------------------------------------------------------------------
-
---[=[
-	@class ServerEvent
-	A Server event
-]=]
-
---[=[
-	@within ServerEvent
-	@type ServerEvent<P...> SecuredClass <ServerEvent<P...>>
-	The `ServerEvent` object is a remote object that is returned when `Station:Register("Server")` is called and the script's **RUNCONTEXT IS SERVER**
-	
-]=]
-
---[=[
-	@within ServerEvent
-	@prop _EventInstance Types.UsableNetworkObjects
-	@private
-	A non-indexable property that holds the `UsableNetworkObject` that is binded to the `EventID`
-]=]
-
---[=[
-	@within ServerEvent
-	@prop BindID string
-	An ID that is generated that allows individual events the abillity to assign different functions that will run under the same event invoke. 
-
-	:::warning Callbacks
-	If a `ServerEvent` is created from a `Station` with its `Type` property as `Function` **ALL EVENTS** created by `Register()` will have a `BindID` of `Callback`.
-	:::
-]=]
-
---[=[
-	@within ServerEvent
-	@prop Opertable boolean?
-	@tag Inherited
-	A boolean to check if the object has been destroyed or not.
-]=]
 
 -- 							[[ Types ]]
 type Receiver = Types.Receiver
@@ -323,65 +287,22 @@ local ServerMetaData = {}
 ServerMetaData.ClassName = "ServerEvent"
 ServerMetaData.__typeKey = Key
 
---[=[
-	@within ServerEvent
-	@method Connect
-
-	@param Fn (P...)->(...any)
-
-	Inserts or Overwrites the function that is attached to the same `EventID` and `BindID` that will be ran when the event is Invoked
-	
-	:::info To Connect
-	A function **CANNOT** be binded if the `ServerEvent.Direction == "Client"` and will **error** if true.
-	:::
-]=]
 function ServerMetaData:Connect(Fn: (...any) -> ...any)
 	TypeCheck(Fn, 1, false, 4, false, "function")
 	LAssert(self.Direction ~= "Client", "Cannot bind function to event that is directed to a client", 3, SERVICE_NAME)
 	BindedFunctions[self.EventID :: string][self.BindID] = Fn
 end
 
---[=[
-	@within ServerEvent
-
-	Removes the function that is attached to the same `EventID` and `BindID`.
-
-	:::info To Disconnect
-	A function **CANNOT** be disconnect if the `ServerEvent.Direction == "Client"` and will **error** if true.
-	:::
-]=]
 function ServerMetaData:Disconnect()
 	LAssert(self.Direction ~= "Client", "Cannot unbind function to event that is directed to a client", 3, SERVICE_NAME)
 	BindedFunctions[self.EventID :: string][self.BindID] = nil
 end
 
---[=[
-	@within ServerEvent
-
-	Removes **ALL** the functions that are attached to the same `EventID` **regardless** of their `BindID's`.
-
-	:::info To DisconnectALL
-	A function **CANNOT** be disconnect if the `ServerEvent.Direction == "Server"` and will **error** if true.
-	:::
-]=]
 function ServerMetaData:DisconnectAll()
 	LAssert(self.Direction ~= "Client", "Cannot unbind function to event that is directed to a client", 3, SERVICE_NAME)
 	table.clear(BindedFunctions[self.EventID :: string])
 end
 
---[=[
-	@within ServerEvent
-	@yields
-
-	Yields the current thread **until** the event is invoked and will return the paramaters sent in the invoke
-
-	:::info To Yield
-	**CANNOT** yield a event if the `ServerEvent.Direction == "Client"` and will **error** if true.
-	:::
-	:::danger Cannot Yield Callbacks
-	Do **NOT** call this function if the `ServerEvent.Type == "Function`
-	:::
-]=]
 function ServerMetaData:Wait(): ...any
 	self = self :: InternalServerEvent<>
 	LAssert(self.Direction ~= "Client", "Function will yield indefinitely", 3, SERVICE_NAME)
@@ -398,30 +319,6 @@ function ServerMetaData:Wait(): ...any
 	return coroutine.yield()
 end
 
---[=[
-	@within ServerEvent
-	@yields
-
-	@method DispatchToStation
-	@param Plr Player
-	@param Data P...
-
-	@return boolean, ...any
-
-	Sends the data to the Player specified client to be ran
-
-	:::info To Dispatch
-	**CANNOT** Dispatch a event if the `ServerEvent.Direction == "Server"` and will **error** if true.
-	:::
-
-	:::info Yielding
-	`DispatchToStation` will only yield if the `ServerEvent.Type == "Function"` and will yield until either the server responds **OR** the time elapsed is > `settings.Timeout`
-	:::
-
-	:::tip Invoke Returns
-	If `DispatchToStation` is called and `ServerEvent.Type == "Function"` then the first Return will be a `boolean` indicating if the callback exhausted the `settings.Timeout` limit followed by the data returned. **See:**
-	:::
-]=]
 function ServerMetaData:DispatchToStation(Plr: Player, ...): ...any
 	self = self :: InternalServerEvent<>
 	LAssert(self.Direction ~= "Server", "Cannot fire event that is directed to the server", 3, SERVICE_NAME)
@@ -440,22 +337,6 @@ function ServerMetaData:DispatchToStation(Plr: Player, ...): ...any
 	end
 end
 
---[=[
-	@within ServerEvent
-
-	@method DispatchToAllStations
-	@param Data P...
-
-	Sends the data to all Clients to be ran
-
-	:::info To Dispatch
-	**CANNOT** Dispatch a event if the `ServerEvent.Direction == "Server"` and will **error** if true.
-	:::
-
-	:::danger Invokes
-	**CANNOT** invoke multiple clients at one time.
-	:::
-]=]
 function ServerMetaData:DispatchToAllStations(...): ...any
 	self = self :: InternalServerEvent<>
 	LAssert(self.Direction ~= "Server", "Cannot fire event that is directed to the server", 3, SERVICE_NAME)
@@ -469,23 +350,6 @@ function ServerMetaData:DispatchToAllStations(...): ...any
 	end
 end
 
---[=[
-	@within ServerEvent
-
-	@method DispatchToStationGroup
-	@param PlayersToSend { Player }
-	@param Data P...
-
-	Sends the data to the specified Clients to be ran
-
-	:::info To Dispatch
-	**CANNOT** Dispatch a event if the `ServerEvent.Direction == "Server"` and will **error** if true.
-	:::
-
-	:::danger Invokes
-	**CANNOT** invoke multiple clients at one time.
-	:::
-]=]
 function ServerMetaData:DispatchToStationGroup(PlayersToSend: { Player }, ...): ...any
 	self = self :: InternalServerEvent<>
 	LAssert(self.Direction ~= "Server", "Cannot fire event that is directed to the server", 3, SERVICE_NAME)
@@ -499,23 +363,6 @@ function ServerMetaData:DispatchToStationGroup(PlayersToSend: { Player }, ...): 
 	end
 end
 
---[=[
-	@within ServerEvent
-
-	@method DispatchToAllStationsExcluding
-	@param PlayerToNotSend { Player }
-	@param Data P...
-
-	Sends the data to every client but the ones passed.
-
-	:::info To Dispatch
-	**CANNOT** Dispatch a event if the `ServerEvent.Direction == "Server"` and will **error** if true.
-	:::
-
-	:::danger Invokes
-	**CANNOT** invoke multiple clients at one time.
-	:::
-]=]
 function ServerMetaData:DispatchToAllStationsExcluding(PlayerToNotSend: { Player }, ...): ...any
 	self = self :: InternalServerEvent<>
 	LAssert(self.Direction ~= "Server", "Cannot fire event that is directed to the server", 3, SERVICE_NAME)
@@ -531,18 +378,6 @@ function ServerMetaData:DispatchToAllStationsExcluding(PlayerToNotSend: { Player
 		end
 	end
 end
-
---[=[
-	@within ServerEvent
-	@tag Inherited
-
-	@method Destroy
-	@param Nuke boolean?
-
-	@unreleased
-
-	Destroys the ServerEvent object and any functions or threads binded to it.
-]=]
 
 ----------------------------------------------------------------------------------------------
 --					 		[[ Public service (constructor) ]]
@@ -602,19 +437,26 @@ function ServerTerminal:SetHost()
 		end
 	end
 
-	Players.PlayerAdded:Connect(function(Player: Player)
-		InitialConnection(Player)
-		Secure.JoinLogger(Player)
-		CreateRateLimitCache(Player)
-	end)
+	for _, Plr in Players:GetPlayers() do
+		Secure:Logger(Plr, "Kick", "TerminalService_Encyption_Tunnel", 808) -- Kick anyone who joined before startup was complete
+	end
 
 	Players.PlayerRemoving:Connect(function(Player: Player)
 		Secure.LeaveLogger(Player)
 		RemoveRateLimitCache(Player)
 
 		PassivePingCache[Player] = nil
-		task.cancel(PassivePingThreads[Player])
-		PassivePingThreads[Player] = nil
+
+		if PassivePingThreads[Player] then
+			task.cancel(PassivePingThreads[Player])
+			PassivePingThreads[Player] = nil
+		end
+	end)
+
+	Players.PlayerAdded:Connect(function(Plr: Player)
+		InitialConnection(Plr)
+		Secure.JoinLogger(Plr)
+		CreateRateLimitCache(Plr)
 	end)
 
 	return script.Parent.Parent:SetAttribute("ServerInitialized", true)
@@ -624,3 +466,72 @@ return ServerTerminal
 
 ----------------------------------------------------------------------------------------------
 
+-- Tags: https://eryn.io/moonwave/docs/TagList/
+
+--[=[ 
+    @class TEMPLATECLASS
+    A class template
+]=]
+
+--[=[
+    @within TEMPLATECLASS
+    @type TEMPLATETYPE Test
+
+    Template type
+]=]
+
+--[=[
+    @within TEMPLATECLASS
+    @interface TEMPLATEINTERFACE
+
+    .T1 TEMPLATETYPE
+    .T2 TEMPLATETYPE
+    .T3 TEMPLATETYPE
+
+    Template type
+]=]
+
+--[=[
+    @within TEMPLATECLASS
+    @function TEMPLATEFUNCTION
+
+    @param T1 TEMPLATETYPE
+    @return TEMPLATEINTERFACE
+
+    Template type
+
+]=]
+
+--[=[
+    @within TEMPLATECLASS
+    @method TEMPLATEMETHOD
+
+    @param T1 TEMPLATETYPE
+    @return TEMPLATEINTERFACE
+
+    Template type
+
+    :::tip
+        Tip Container
+    :::
+    :::info
+        info Container
+    :::
+    :::caution
+        caution Container
+    :::
+    :::danger
+        danger Container
+    :::
+
+    | Head1 | Head2 | Head3 |
+    |-------|-------|-------|
+    | Prop1 | Prop2 | Prop3 |
+]=]
+
+--[=[
+    @within TEMPLATECLASS
+    
+    @prop TEMPLATEPROPERTY1 boolean
+
+]=]

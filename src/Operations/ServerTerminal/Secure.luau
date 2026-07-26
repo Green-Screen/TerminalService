@@ -1,4 +1,4 @@
--- TerminalService_Security V 2.0.0 (Sub Module of TerminalService in charge of security, punishments, and logging)
+-- TerminalService_Security V 2.2.1 (Sub Module of TerminalService in charge of security, punishments, and logging)
 -- @Patriots8800
 -- Documentation https://example.com
 
@@ -41,7 +41,7 @@ local ErrorDescriptions = {
 	[806] = "T-Set Failed To Ping",
 	[807] = "Missing Event (Failed Replication)",
 
-	[810] = "Undefined Internal Error"
+	[810] = "Undefined Internal Error",
 }
 
 local Codes: { [Player]: { [string]: Types.SecurityLog } } = {}
@@ -65,7 +65,9 @@ local function GenerateTSetCodeLog(PlayerBinded: Player): Types.SecurityLog
 end
 
 local function PublishGlobalLog(Plr: Player, ErrorCode: number, Data1: string, Data2: string)
-	if not Settings.UseLogger then return end
+	if not Settings.UseLogger then
+		return
+	end
 	AnalyticsService:LogCustomEvent(Plr, SERVICE_NAME, ErrorCode, {
 		[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = Data1, -- Error Description
 		[Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = Data2, -- EventID responsible for the log
@@ -91,14 +93,12 @@ function TerminalServiceSecurity:Logger(
 		Plr:Kick(KickMessage:format(SERVICE_NAME, Data))
 		Logger.Display("Info", { ID = StationID, Data = Data }, "Logger activated on station: {ID}", SERVICE_NAME)
 	elseif LogInstuction == "Log" then
-
 		Logger.Display("Emphasize", { ID = StationID, Data = Data }, "Logger activated on station: {ID}", SERVICE_NAME)
 		PublishGlobalLog(Plr, Data.ErrorCode, ErrorDescriptions[Data.ErrorCode], StationID)
 	elseif LogInstuction == "LogKick" then
 		Logger.Display("Emphasize", { ID = StationID, Data = Data }, "Logger activated on station: {ID}", SERVICE_NAME)
 		Plr:Kick(KickMessage:format(SERVICE_NAME, Data.ErrorCode))
 		PublishGlobalLog(Plr, Data.ErrorCode, ErrorDescriptions[Data.ErrorCode], StationID)
-
 	elseif LogInstuction == "RateLimit" then
 		Logger.Display("Emphasize", { ID = StationID, Data = Data }, "Rate limit reached on Event: {ID}", SERVICE_NAME)
 		if Settings.KickOnRateLimit then
@@ -110,7 +110,7 @@ end
 
 function TerminalServiceSecurity:GetTSetToken(Plr: Player): string?
 	if Codes[Plr]["TerminalService_Encyption_Tunnel"].IsRequired then
-		TerminalServiceSecurity:Logger(Plr, "LogKick", "TerminalService_Encyption_Tunnel", {ErrorCode = 810})
+		TerminalServiceSecurity:Logger(Plr, "LogKick", "TerminalService_Encyption_Tunnel", { ErrorCode = 810 })
 		return nil
 	else
 		Codes[Plr]["TerminalService_Encyption_Tunnel"].IsRequired = true
@@ -124,7 +124,11 @@ function TerminalServiceSecurity:VerifyTSetToken(Plr: Player, Token: string?): b
 			Plr,
 			"LogKick",
 			"TerminalService_Encyption_Tunnel",
-			{ ErrorCode = 801, TokenExpected = Codes[Plr]["TerminalService_Encyption_Tunnel"].SecurityCode, TokenGiven = tostring(Token) }
+			{
+				ErrorCode = 801,
+				TokenExpected = Codes[Plr]["TerminalService_Encyption_Tunnel"].SecurityCode,
+				TokenGiven = tostring(Token),
+			}
 		)
 		return false
 	end
@@ -162,10 +166,12 @@ function TerminalServiceSecurity.JoinLogger(Plr: Player)
 end
 
 function TerminalServiceSecurity.LeaveLogger(Plr: Player)
-	table.clear(Codes[Plr])
+	if Codes[Plr] then
+		table.clear(Codes[Plr])
+	end
 end
 
-return TerminalServiceSecurity
+return TerminalServiceSecurity :: typeof(TerminalServiceSecurity)
 ----------------------------------------------------------------------------------------------
 
 -- 801 : Token mismatch
@@ -175,6 +181,7 @@ return TerminalServiceSecurity
 -- 805 : Hit Rate limit
 -- 806 : T-Set failed to ping
 -- 807 : Event Failed to replicate
+-- 808 : Player joined before server completed initializations
 
 -- 810 : Generic Internal Error
 
